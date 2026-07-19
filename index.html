@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Pet RNG</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;900&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: #0a0a12; 
+            color: #fff; 
+            text-align: center; 
+            padding-top: 50px; 
+        }
+        #box { 
+            background: #12121c; 
+            border: 2px solid #231b3a;
+            display: inline-block; 
+            padding: 30px; 
+            border-radius: 16px; 
+            width: 500px; 
+            position: relative; 
+            box-shadow: 0 0 25px rgba(111, 0, 255, 0.15);
+        }
+        
+        #stats-container {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            z-index: 20;
+        }
+
+        #coin-container, #luck-container, #roll-counter-container {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #000000; 
+            padding: 4px 12px;
+            border-radius: 8px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+            min-width: 130px;
+        }
+
+        #coin-container { border: 2px solid #3d1066; }
+        #luck-container { border: 2px solid #105e26; }
+        #roll-counter-container { border: 2px solid #0b5075; }
+
+        #coin-img {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+        }
+
+        #coin-label, #luck-label, #counter-label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            filter: drop-shadow(0px 0px 2px rgba(0, 0, 0, 1));
+        }
+
+        #coin-label { background: linear-gradient(135deg, #4c1d95 0%, #9333ea 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        #luck-label { background: linear-gradient(135deg, #15803d 0%, #22c55e 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        #counter-label { background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        #shop-btn {
+            position: absolute;
+            right: -65px;
+            top: 40%;
+            transform: translateY(-50%);
+            width: 50px;
+            height: 50px;
+            background: #1a1a2e;
+            border: 2px solid #5b21b6;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            transition: all 0.2s ease;
+        }
+        #shop-btn:hover {
+            background: #24243e;
+            border-color: #8b5cf6;
+            transform: translateY(-50%) scale(1.05);
+        }
+        #shop-btn img {
+            width: 38px;
+            height: 38px;
+            object-fit: contain;
+        }
+
+        #index-btn {
+            position: absolute;
+            right: -65px;
+            top: 60%;
+            transform: translateY(-50%);
+            width: 50px;
+            height: 50px;
+            background: #1a1a2e;
+            border: 2px solid #0284c7;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            transition: all 0.2s ease;
+        }
+        #index-btn:hover {
+            background: #24243e;
+            border-color: #38bdf8;
+            transform: translateY(-50%) scale(1.05);
+        }
+        #index-btn img {
+            width: 42px;
+            height: 42px;
+            object-fit: contain;
+        }
+
+        #shop-modal, #index-modal {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 10, 18, 0.98);
+            border-radius: 16px;
+            z-index: 100;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            box-sizing: border-box;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .upgrade-card {
+            background: #1c1c2e;
+            border: 2px solid #4c1d95;
+            padding: 12px;
+            border-radius: 12px;
+            width: 90%;
+            margin-bottom: 12px;
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.2);
+            text-align: left;
+        }
+        .upgrade-card.luck-card { border-color: #166534; box-shadow: 0 0 15px rgba(34, 197, 94, 0.1); }
+        .upgrade-card.coin-upg-card { border-color: #b45309; box-shadow: 0 0 15px rgba(245, 158, 11, 0.1); }
+        
+        .upgrade-title { font-family: 'Orbitron', sans-serif; font-size: 15px; color: #c084fc; margin-bottom: 3px; }
+        .luck-card .upgrade-title { color: #4ade80; }
+        .coin-upg-card .upgrade-title { color: #fbbf24; }
+        
+        .upgrade-desc { font-size: 11px; color: #aaa; margin-bottom: 10px; }
+        
+        .shop-action-btn {
+            background: linear-gradient(135deg, #4c1d95 0%, #7c3aed 100%);
+            border: 1px solid #c084fc;
+            font-family: 'Orbitron', sans-serif;
+            color: white;
+            padding: 6px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 11px;
+        }
+        .luck-card .shop-action-btn { background: linear-gradient(135deg, #166534 0%, #22c55e 100%); border-color: #4ade80; }
+        .coin-upg-card .shop-action-btn { background: linear-gradient(135deg, #b45309 0%, #f59e0b 100%); border-color: #fbbf24; }
+        
+        .shop-action-btn:disabled {
+            background: #333 !important;
+            border-color: #555 !important;
+            color: #777 !important;
+            cursor: not-allowed;
+        }
+        .close-modal-btn {
+            background: transparent;
+            border: 1px solid #ef4444;
+            color: #ef4444;
+            padding: 6px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            margin-top: 10px;
+            margin-bottom: 10px;
+        }
+
+        #index-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            width: 100%;
+            padding: 5px;
+            box-sizing: border-box;
+        }
+
+        .index-item {
+            background: #151525;
+            border: 1px solid #23233a;
+            border-radius: 8px;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .index-item:hover {
+            background: #1f1f38;
+            border-color: #0284c7;
+        }
+
+        .index-item img {
+            width: 65px;
+            height: 65px;
+            object-fit: contain;
+            filter: grayscale(100%) brightness(30%);
+            transition: filter 0.3s ease;
+        }
+
+        .index-item.discovered img {
+            filter: none;
+        }
+
+        .index-item .set-badge {
+            position: absolute;
+            top: 2px;
+            left: 4px;
+            font-size: 9px;
+            color: #666;
+        }
+
+        .index-pet-name {
+            font-size: 10px;
+            color: #38bdf8;
+            margin-top: 4px;
+            font-weight: bold;
+            min-height: 14px;
+            text-align: center;
+            word-break: break-word;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        .index-item.revealed-name .index-pet-name,
+        .index-item:hover .index-pet-name {
+            opacity: 1;
+        }
+
+        .roulette-container {
+            position: relative;
+            width: 100%;
+            height: 120px;
+            margin: 115px 0 20px 0; 
+            background: #07070d;
+            border: 2px solid #251c3d;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.9);
+        }
+
+        .pointer {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 100%;
+            background: #9333ea;
+            z-index: 10;
+            box-shadow: 0 0 12px #9333ea;
+        }
+
+        .roulette-track {
+            display: flex;
+            position: absolute;
+            left: 0;
+            top: 10px;
+            height: 100px;
+            transition: transform 4s cubic-bezier(0.1, 0.8, 0.1, 1);
+            will-change: transform;
+        }
+
+        .pet-card {
+            width: 100px;
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            padding: 5px;
+        }
+
+        .pet-card img {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+        }
+
+        .controls-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        #roll-btn { 
+            background: linear-gradient(135deg, #2e1065 0%, #6b21a8 100%);
+            color: #fff; 
+            border: 1px solid #a855f7; 
+            padding: 12px 35px; 
+            font-size: 16px; 
+            font-weight: bold; 
+            font-family: 'Orbitron', sans-serif;
+            border-radius: 6px; 
+            cursor: pointer; 
+            box-shadow: 0 4px 15px rgba(107, 33, 168, 0.4);
+            transition: all 0.2s ease;
+        }
+        #roll-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(168, 85, 247, 0.6);
+        }
+        #roll-btn:disabled { background: #222; border-color: #444; cursor: not-allowed; box-shadow: none; }
+        
+        .auto-roll-container {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: #fff;
+            font-family: 'Orbitron', sans-serif;
+            cursor: pointer;
+            user-select: none;
+        }
+        .auto-roll-container input {
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+            accent-color: #a855f7;
+        }
+        .auto-roll-label {
+            font-size: 14px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        #name { font-family: 'Orbitron', sans-serif; font-size: 24px; font-weight: bold; margin-top: 15px; color: #c084fc; }
+        #rarity { font-size: 14px; color: #7c3aed; margin-top: 5px; font-weight: bold; }
+        #coin-gain-popup { color: #ffd700; font-family: 'Orbitron', sans-serif; font-size: 16px; margin-top: 5px; font-weight: 900; min-height: 20px; }
+        
+        #event-banner {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            font-weight: 900;
+            color: #ff3366;
+            text-shadow: 0 0 8px rgba(255, 51, 102, 0.6);
+            margin-top: 10px;
+            min-height: 18px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="box">
+        <div id="stats-container">
+            <div id="coin-container">
+                <img id="coin-img" src="https://github.com/ImOriginalSaur/Sound-effect/blob/main/coin_aura_icon_e34fc11569.png?raw=true" alt="Coin">
+                <div id="coin-label">Coins: <span id="coin-count">0</span></div>
+            </div>
+            <div id="luck-container">
+                <div id="luck-label">Luck: <span id="luck-multiplier">1x</span></div>
+            </div>
+            <div id="roll-counter-container">
+                <div id="counter-label">Rolls: <span id="roll-count-text">0</span></div>
+            </div>
+        </div>
+
+        <button id="shop-btn" onclick="toggleShop(true)">
+            <img src="https://github.com/ImOriginalSaur/Sound-effect/blob/main/isolated-flat-3d-upgrade-icon-260nw-2324957275__1_-removebg-preview.png?raw=true" alt="Upgrade Shop">
+        </button>
+
+        <button id="index-btn" onclick="toggleIndex(true)">
+            <img src="https://github.com/ImOriginalSaur/Sound-effect/blob/main/PS99_Index_machine.png?raw=true" alt="Pet Index Machine">
+        </button>
+
+        <!-- Upgrade Modals -->
+        <div id="shop-modal">
+            <h2 style="font-family: 'Orbitron', sans-serif; color: #a855f7; margin-top: 0; margin-bottom: 15px;">Upgrade Shop</h2>
+            
+            <div class="upgrade-card">
+                <div class="upgrade-title" id="upg-title">Better Pets (Level 1)</div>
+                <div class="upgrade-desc" id="upg-desc">Loading...</div>
+                <button class="shop-action-btn" id="buy-upgrade-btn" onclick="buyBetterPets()">Cost: 500 Coins</button>
+            </div>
+
+            <div class="upgrade-card luck-card">
+                <div class="upgrade-title" id="luck-title">Better Luck (Tier 1)</div>
+                <div class="upgrade-desc" id="luck-desc">Increases your base multiplier for rare pets.</div>
+                <button class="shop-action-btn" id="buy-luck-btn" onclick="buyBetterLuck()">Cost: 300 Coins</button>
+            </div>
+
+            <div class="upgrade-card coin-upg-card">
+                <div class="upgrade-title" id="coin-upg-title">Better Coins (Level 0)</div>
+                <div class="upgrade-desc" id="coin-upg-desc">Current Multiplier: +0% bonus coins.</div>
+                <button class="shop-action-btn" id="buy-coin-upg-btn" onclick="buyBetterCoins()">Cost: 200 Coins</button>
+            </div>
+
+            <button class="close-modal-btn" onclick="toggleShop(false)">Close Shop</button>
+        </div>
+
+        <!-- Index Machine Modal Overlay -->
+        <div id="index-modal">
+            <h2 style="font-family: 'Orbitron', sans-serif; color: #0284c7; margin-top: 0; margin-bottom: 5px;">Pet Collection Index</h2>
+            <p style="font-size: 11px; color: #aaa; margin-top: 0; margin-bottom: 15px;">Discovered: <span id="discovered-count" style="color: #38bdf8; font-weight: bold;">0</span> / <span id="total-index-count">0</span><br><i style="color:#777;">Click a locked pet asset to instantly reveal its name!</i></p>
+            
+            <div id="index-grid"></div>
+
+            <button class="close-modal-btn" onclick="toggleIndex(false)">Close Index</button>
+        </div>
+
+        <h2 style="font-family: 'Orbitron', sans-serif; color: #a855f7; margin-top: 10px; margin-bottom: 0;">Pet RNG</h2>
+        <div id="event-banner">Next Roll: Normal</div>
+        
+        <div class="roulette-container">
+            <div class="pointer"></div>
+            <div id="track" class="roulette-track"></div>
+        </div>
+
+        <!-- Controls Row combining Roll Button and modern Auto Roll Toggle -->
+        <div class="controls-row">
+            <button id="roll-btn" onclick="startRoll()">Roll</button>
+            <label class="auto-roll-container">
+                <input type="checkbox" id="auto-roll-toggle">
+                <span class="auto-roll-label">AUTO ROLL</span>
+            </label>
+        </div>
+
+        <div id="name">Click Roll!</div>
+        <div id="rarity"></div>
+        <div id="coin-gain-popup"></div>
+    </div>
+
+    <script>
+        const ASSET_UNSCALED = "https://raw.githubusercontent.com/BIG-Games-LLC/ps99-public-api-docs/master/Pet%20Icons/Unscaled/";
+        const ASSET_HUGE = "https://raw.githubusercontent.com/BIG-Games-LLC/ps99-public-api-docs/master/Pet%20Icons/Huge/";
+
+        let currentCoins = 0;
+        let totalRolls = 0;
+        
+        let upgradeLevel = 1; 
+        let upgradeCost = 500;
+
+        let luckTier = 1;
+        let luckMultiplier = 1.0;
+        let luckUpgradeCost = 300;
+
+        let coinUpgLevel = 0;
+        let coinBonusPct = 0; 
+        let coinUpgCost = 200;
+
+        let autoRollIntervalId = null;
+
+        const discoveredPetsRegistry = new Set();
+
+        const uniquePetPools = [
+            /* Level 1 */  [{id:"Cat", r:"Common", c:50, w:40}, {id:"Dog", r:"Common", c:35, w:55}, {id:"Cow", r:"Rare", c:12, w:110}, {id:"Dragon", r:"Legendary", c:3, w:280}],
+            /* Level 2 */  [{id:"Axolotl", r:"Common", c:50, w:90}, {id:"Bunny", r:"Common", c:35, w:120}, {id:"Corgi", r:"Rare", c:12, w:240}, {id:"Unicorn", r:"Legendary", c:3, w:650}],
+            /* Level 3 */  [{id:"Tiger", r:"Common", c:50, w:180}, {id:"Lion", r:"Common", c:35, w:250}, {id:"Shark", r:"Rare", c:12, w:520}, {id:"Elephant", r:"Legendary", c:3, w:1400}],
+            /* Level 4 */  [{id:"Bear", r:"Common", c:50, w:380}, {id:"Deer", r:"Common", c:35, w:500}, {id:"Fox", r:"Rare", c:12, w:1100}, {id:"Owl", r:"Legendary", c:3, w:3000}],
+            /* Level 5 */  [{id:"Frog", r:"Common", c:50, w:800}, {id:"Raccoon", r:"Common", c:35, w:1100}, {id:"Squirrel", r:"Rare", c:12, w:2400}, {id:"Wolf", r:"Legendary", c:3, w:6500}],
+            /* Level 6 */  [{id:"Turtle", r:"Common", c:50, w:1800}, {id:"Penguin", r:"Common", c:35, w:2400}, {id:"Seal", r:"Rare", c:12, w:5200}, {id:"Walrus", r:"Legendary", c:3, w:14000}],
+            /* Level 7 */  [{id:"Koala", r:"Common", c:50, w:3800}, {id:"Sloth", r:"Common", c:35, w:5200}, {id:"Monkey", r:"Rare", c:12, w:11000}, {id:"Gorilla", r:"Legendary", c:3, w:30000}],
+            /* Level 8 */  [{id:"Pig", r:"Common", c:50, w:8500}, {id:"Sheep", r:"Common", c:35, w:11500}, {id:"Goat", r:"Rare", c:12, w:25000}, {id:"Horse", r:"Legendary", c:3, w:68000}],
+            /* Level 9 */  [{id:"Giraffe", r:"Common", c:50, w:19000}, {id:"Hippo", r:"Common", c:35, w:26000}, {id:"Rhino", r:"Rare", c:12, w:55000}, {id:"Cheetah", r:"Legendary", c:3, w:150000}],
+            /* Level 10 */ [{id:"Panda", r:"Common", c:50, w:42000}, {id:"Zebra", r:"Common", c:35, w:58000}, {id:"Hyena", r:"Rare", c:12, w:125000}, {id:"Leopard", r:"Legendary", c:3, w:340000}],
+            /* Level 11 */ [{id:"Camel", r:"Common", c:50, w:95000}, {id:"Meerkat", r:"Common", c:35, w:130000}, {id:"Scorpion", r:"Rare", c:12, w:280000}, {id:"Reindeer", r:"Legendary", c:3, w:750000}],
+            /* Level 12 */ [{id:"Octopus", r:"Common", c:50, w:210000}, {id:"Squid", r:"Common", c:35, w:290000}, {id:"Dolphin", r:"Rare", c:12, w:620000}, {id:"Orca", r:"Legendary", c:3, w:1700000}],
+            /* Level 13 */ [{id:"Bee", r:"Common", c:50, w:480000}, {id:"Butterfly", r:"Common", c:35, w:650000}, {id:"Spider", r:"Rare", c:12, w:1400000}, {id:"Phoenix", r:"Legendary", c:3, w:3800000}],
+            /* Level 14 */ [{id:"Cobra", r:"Common", c:50, w:1100000}, {id:"Pegasus", r:"Common", c:35, w:1500000}, {id:"Griffin", r:"Rare", c:12, w:3200000}, {id:"Red Panda", r:"Legendary", c:3, w:8500000}],
+            /* Level 15 */ [{id:"Cat", r:"Common", c:50, w:2500000}, {id:"Dog", r:"Common", c:35, w:3500000}, {id:"Alien", r:"Rare", c:12, w:7500000}, {id:"Slime", r:"Legendary", c:3, w:20000000}]
+        ];
+
+        const levelBonusSlots = {
+            5: { id: "Dino", r:"Epic", c:2, w:5000, type:"Unscaled" },
+            10: { id: "Corgi", r:"Epic", c:1.5, w:75000, type:"Unscaled" },
+            15: { id: "Huge Bison", r:"Huge", c:0.5, w:1500000, type:"Huge" },
+            20: { id: "Huge Blobfish", r:"Huge", c:0.2, w:12000000, type:"Huge" }
+        };
+
+        let absoluteMasterRegistryList = [];
+        function compileMasterIndexDatabase() {
+            absoluteMasterRegistryList = [];
+            uniquePetPools.forEach((pool, index) => {
+                let setNum = index + 1;
+                pool.forEach(p => {
+                    absoluteMasterRegistryList.push({ uid: `S${setNum}-${p.id}-${p.r}`, id: p.id, rarity: p.r, setNum: setNum, type: "Unscaled" });
+                });
+            });
+            for (let lvl in levelBonusSlots) {
+                let b = levelBonusSlots[lvl];
+                absoluteMasterRegistryList.push({ uid: `B${lvl}-${b.id}-${b.r}`, id: b.id, rarity: b.r, setNum: `Lvl ${lvl}+`, type: b.type });
+            }
+            document.getElementById("total-index-count").innerText = absoluteMasterRegistryList.length;
+        }
+
+        let petPool = [];
+        function dynamicPoolGenerator() {
+            let baseIndex = (upgradeLevel - 1) % uniquePetPools.length;
+            let currentBase = uniquePetPools[baseIndex];
+            let setNum = baseIndex + 1;
+            
+            petPool = currentBase.map(p => ({
+                uid: `S${setNum}-${p.id}-${p.r}`,
+                id: p.id,
+                rarity: p.r,
+                baseChance: p.c,
+                reward: p.w,
+                type: "Unscaled"
+            }));
+
+            for (let targetLevel in levelBonusSlots) {
+                if (upgradeLevel >= parseInt(targetLevel)) {
+                    let bonusPet = levelBonusSlots[targetLevel];
+                    petPool.push({
+                        uid: `B${targetLevel}-${bonusPet.id}-${bonusPet.r}`,
+                        id: bonusPet.id,
+                        rarity: bonusPet.r,
+                        baseChance: bonusPet.c,
+                        reward: bonusPet.w,
+                        type: bonusPet.type
+                    });
+                }
+            }
+        }
+
+        function getEventLuckMultiplier() {
+            let nextRollNum = totalRolls + 1;
+            if (nextRollNum % 50 === 0) return 10;
+            if (nextRollNum % 20 === 0) return 5;
+            if (nextRollNum % 5 === 0) return 2;
+            return 1;
+        }
+
+        function updateEventBanner() {
+            let nextRollNum = totalRolls + 1;
+            let banner = document.getElementById("event-banner");
+            
+            if (nextRollNum % 50 === 0) {
+                banner.innerText = "🔥 MILESTONE EVENT: NEXT ROLL HAS 10x LUCK!";
+                banner.style.color = "#ef4444";
+            } else if (nextRollNum % 20 === 0) {
+                banner.innerText = "⚡ MEGA EVENT: NEXT ROLL HAS 5x LUCK!";
+                banner.style.color = "#f59e0b";
+            } else if (nextRollNum % 5 === 0) {
+                banner.innerText = "✨ MINI EVENT: NEXT ROLL HAS 2x LUCK!";
+                banner.style.color = "#22c55e";
+            } else {
+                let next5 = 5 - (nextRollNum % 5);
+                banner.innerText = `Next Luck Event in ${next5} roll${next5 > 1 ? 's' : ''}`;
+                banner.style.color = "#888";
+            }
+        }
+
+        function toggleShop(show) {
+            document.getElementById("shop-modal").style.display = show ? "flex" : "none";
+            if(show) updateShopUI();
+        }
+
+        /* Prevent Auto Roll execution from throwing page loops if modals open */
+        function toggleIndex(show) {
+            document.getElementById("index-modal").style.display = show ? "flex" : "none";
+            if(show) renderIndexMachineUI();
+        }
+
+        function renderIndexMachineUI() {
+            const grid = document.getElementById("index-grid");
+            grid.innerHTML = "";
+            
+            document.getElementById("discovered-count").innerText = discoveredPetsRegistry.size;
+
+            absoluteMasterRegistryList.forEach(pet => {
+                const item = document.createElement("div");
+                const hasBeenFound = discoveredPetsRegistry.has(pet.uid);
+                
+                item.className = "index-item" + (hasBeenFound ? " discovered" : "");
+                
+                const badge = document.createElement("div");
+                badge.className = "set-badge";
+                badge.innerText = pet.setNum;
+                
+                const img = document.createElement("img");
+                let folder = (pet.type === "Huge") ? ASSET_HUGE : ASSET_UNSCALED;
+                img.src = folder + encodeURIComponent(pet.id) + ".png";
+                
+                const label = document.createElement("div");
+                label.className = "index-pet-name";
+                let displayPrefix = pet.type === "Huge" ? "Huge " : "";
+                label.innerText = `${displayPrefix}${pet.id}\n(${pet.rarity})`;
+
+                item.onclick = (e) => {
+                    e.stopPropagation();
+                    item.classList.toggle("revealed-name");
+                };
+
+                item.appendChild(badge);
+                item.appendChild(img);
+                item.appendChild(label);
+                grid.appendChild(item);
+            });
+        }
+
+        function updateShopUI() {
+            const buyBtn = document.getElementById("buy-upgrade-btn");
+            
+            let currentExtraSlots = Math.floor(upgradeLevel / 5);
+            let nextExtraSlots = Math.floor((upgradeLevel + 1) / 5);
+            let slotAlert = (nextExtraSlots > currentExtraSlots) ? " (+1 Extra Slot!)" : "";
+            if (upgradeLevel === 14) slotAlert = " (⚠️ HUGE PETS UNLOCKED!)";
+
+            document.getElementById("upg-title").innerText = `Better Pets (Level ${upgradeLevel})`;
+            document.getElementById("upg-desc").innerText = `Changes set! Next pool: Level ${upgradeLevel + 1}${slotAlert}`;
+            buyBtn.innerText = `Cost: ${upgradeCost.toLocaleString()} Coins`;
+            buyBtn.disabled = currentCoins < upgradeCost;
+
+            const buyLuckBtn = document.getElementById("buy-luck-btn");
+            document.getElementById("luck-title").innerText = `Better Luck (Tier ${luckTier})`;
+            document.getElementById("luck-desc").innerText = `Current Luck: ${luckMultiplier}x ➡️ Next Tier: ${(luckMultiplier + 0.5)}x Luck`;
+            buyLuckBtn.innerText = `Cost: ${luckUpgradeCost.toLocaleString()} Coins`;
+            buyLuckBtn.disabled = currentCoins < luckUpgradeCost;
+
+            const buyCoinBtn = document.getElementById("buy-coin-upg-btn");
+            document.getElementById("coin-upg-title").innerText = `Better Coins (Level ${coinUpgLevel})`;
+            document.getElementById("coin-upg-desc").innerText = `Current Bonus: +${coinBonusPct}% coins from rolls. ➡️ Next level: +${coinBonusPct + 30}%`;
+            buyCoinBtn.innerText = `Cost: ${coinUpgCost.toLocaleString()} Coins`;
+            buyCoinBtn.disabled = currentCoins < coinUpgCost;
+        }
+
+        function buyBetterPets() {
+            if (currentCoins >= upgradeCost) {
+                currentCoins -= upgradeCost;
+                upgradeLevel++;
+                upgradeCost = Math.floor(upgradeCost * 1.8) + 400; 
+                dynamicPoolGenerator();
+                document.getElementById("coin-count").innerText = currentCoins.toLocaleString();
+                updateShopUI();
+            }
+        }
+
+        function buyBetterLuck() {
+            if (currentCoins >= luckUpgradeCost) {
+                currentCoins -= luckUpgradeCost;
+                luckTier++;
+                luckMultiplier += 0.5;
+                luckUpgradeCost = Math.floor(luckUpgradeCost * 2.5);
+                document.getElementById("coin-count").innerText = currentCoins.toLocaleString();
+                document.getElementById("luck-multiplier").innerText = `${luckMultiplier}x`;
+                updateShopUI();
+            }
+        }
+
+        function buyBetterCoins() {
+            if (currentCoins >= coinUpgCost) {
+                currentCoins -= coinUpgCost;
+                coinUpgLevel++;
+                coinBonusPct += 30; 
+                coinUpgCost = Math.floor(coinUpgCost * 2.2);
+                document.getElementById("coin-count").innerText = currentCoins.toLocaleString();
+                updateShopUI();
+            }
+        }
+
+        function getRandomPet(customLuckOverride) {
+            let operationalLuck = customLuckOverride || 1.0;
+            
+            let weights = petPool.map(pet => {
+                let modifier = (pet.rarity !== "Common") ? operationalLuck : 1.0;
+                return { pet: pet, calculatedWeight: pet.baseChance * modifier };
+            });
+
+            let totalWeight = weights.reduce((sum, w) => sum + w.calculatedWeight, 0);
+            let roll = Math.random() * totalWeight;
+            let currentWeight = 0;
+            
+            for (let w of weights) {
+                currentWeight += w.calculatedWeight;
+                if (roll <= currentWeight) return w.pet;
+            }
+            return petPool[0];
+        }
+
+        const track = document.getElementById("track");
+        const btn = document.getElementById("roll-btn");
+        const CARD_WIDTH = 100;
+
+        function startRoll() {
+            btn.disabled = true;
+            document.getElementById("name").innerText = "Spinning...";
+            document.getElementById("rarity").innerText = "";
+            document.getElementById("coin-gain-popup").innerText = "";
+
+            let eventLuckFactor = getEventLuckMultiplier();
+            let finalCombinedLuckValue = luckMultiplier * eventLuckFactor;
+
+            track.style.transition = "none";
+            track.style.transform = "translateX(0px)";
+            track.innerHTML = "";
+
+            const winningPet = getRandomPet(finalCombinedLuckValue);
+            const totalCards = 40;
+            const targetIndex = 35; 
+
+            for (let i = 0; i < totalCards; i++) {
+                const pet = (i === targetIndex) ? winningPet : getRandomPet(luckMultiplier);
+                const card = document.createElement("div");
+                card.className = "pet-card";
+                
+                const img = document.createElement("img");
+                let rootFolder = (pet.type === "Huge") ? ASSET_HUGE : ASSET_UNSCALED;
+                img.src = rootFolder + encodeURIComponent(pet.id) + ".png";
+                
+                card.appendChild(img);
+                track.appendChild(card);
+            }
+
+            track.offsetHeight;
+
+            const containerWidth = 500;
+            const centerOffset = (containerWidth / 2) - (CARD_WIDTH / 2);
+            const targetPosition = (targetIndex * CARD_WIDTH) - centerOffset;
+            const randomNudge = Math.floor(Math.random() * 40) - 20; 
+            const finalShift = targetPosition + randomNudge;
+
+            track.style.transition = "transform 4s cubic-bezier(0.1, 0.8, 0.1, 1)";
+            track.style.transform = `translateX(-${finalShift}px)`;
+
+            setTimeout(() => {
+                totalRolls++;
+                document.getElementById("roll-count-text").innerText = totalRolls;
+
+                discoveredPetsRegistry.add(winningPet.uid);
+
+                let coinBonusMultiplier = 1 + (coinBonusPct / 100);
+                let finalCalculatedCoinsGained = Math.floor(winningPet.reward * coinBonusMultiplier);
+                currentCoins += finalCalculatedCoinsGained;
+                
+                document.getElementById("coin-count").innerText = currentCoins.toLocaleString();
+                document.getElementById("name").innerText = (winningPet.type === "Huge" ? "Huge " : "") + winningPet.id;
+                
+                let totalPoolWeight = petPool.reduce((sum, p) => sum + (p.baseChance * ((p.rarity !== "Common") ? finalCombinedLuckValue : 1.0)), 0);
+                let currentPetWeight = winningPet.baseChance * ((winningPet.rarity !== "Common") ? finalCombinedLuckValue : 1.0);
+                let actualChance = ((currentPetWeight / totalPoolWeight) * 100).toFixed(2);
+
+                document.getElementById("rarity").innerText = `Rarity: ${winningPet.rarity} (${actualChance}% adjusted chance)`;
+                document.getElementById("coin-gain-popup").innerText = `+${finalCalculatedCoinsGained.toLocaleString()} Coins!`;
+                
+                updateEventBanner();
+                btn.disabled = false;
+            }, 4000);
+        }
+
+        /* Safe Auto Roll loop handler timed at 4200ms */
+        const autoRollToggle = document.getElementById("auto-roll-toggle");
+
+        function autoRollCheckerLoop() {
+            if (autoRollToggle.checked) {
+                if (!btn.disabled) {
+                    startRoll();
+                }
+            } else {
+                clearInterval(autoRollIntervalId);
+                autoRollIntervalId = null;
+            }
+        }
+
+        autoRollToggle.addEventListener("change", () => {
+            if (autoRollToggle.checked) {
+                if (!btn.disabled) {
+                    startRoll();
+                }
+                if (!autoRollIntervalId) {
+                    autoRollIntervalId = setInterval(autoRollCheckerLoop, 4200);
+                }
+            } else {
+                if (autoRollIntervalId) {
+                    clearInterval(autoRollIntervalId);
+                    autoRollIntervalId = null;
+                }
+            }
+        });
+
+        // Initialize setup components
+        compileMasterIndexDatabase();
+        dynamicPoolGenerator();
+        updateEventBanner();
+    </script>
+</body>
+</html>
